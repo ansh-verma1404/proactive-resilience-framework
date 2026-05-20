@@ -1,51 +1,95 @@
-# Proactive Resilience Framework
+# Proactive Self-Healing Resilience Framework for Kubernetes Microservices
 
-A Kubernetes-focused prototype that closes the gap between observability and resilience automation.
+A research-oriented Kubernetes resilience prototype that extends observability into a closed-loop recovery workflow.
 
 Built by **Ansh Verma**  
-GitHub: [github.com/ansh-verma1404](http://github.com/ansh-verma1404)
+GitHub: [github.com/ansh-verma1404](https://github.com/ansh-verma1404)
 
-## What This Project Solves
+## Overview
 
-Most cloud-native stacks can observe failures, but they stop at dashboards and alerts. This project explores a closed-loop approach:
+Modern cloud-native systems are good at **observing failures**, but much weaker at **responding to them intelligently and proving whether resilience improved**.
 
-**Observe -> Detect -> Classify -> Remediate -> Recover -> Learn**
+This project explores that gap by building a framework that can:
 
-The framework combines Prometheus, Grafana, Kubernetes, anomaly detection, automated remediation, recovery tracking, clustering, and resilience scoring into one experimental workflow.
+- observe live service metrics from Prometheus
+- detect abnormal behavior using rules and anomaly detection
+- trigger safe remediation actions in Kubernetes
+- track recovery behavior with MTTR and availability impact
+- cluster repeated incidents and assign resilience scores
 
-## Key Capabilities
+In short, the project moves from:
 
-- Collects live service metrics from Prometheus
-- Detects abnormal behavior using rule-based logic plus Isolation Forest
-- Supports `baseline` and `automated` experiment modes
-- Executes remediation actions such as safe scale-up or rollout restart
-- Tracks detection latency, MTTR, availability drop, and action success
-- Stores failure signatures and clusters repeated incidents
-- Serves a lightweight dashboard for resilience evidence
+**monitoring -> alerting**
 
-## Architecture
+to:
+
+**observe -> detect -> classify -> remediate -> recover -> learn**
+
+## Problem Statement
+
+Tools like **Prometheus** and **Grafana** provide excellent observability, but they do not by themselves:
+
+- decide whether a metric spike is a meaningful incident
+- choose a remediation action
+- execute recovery logic
+- compare baseline versus automated handling
+- quantify resilience improvement across repeated experiments
+
+This framework adds that missing resilience layer on top of Kubernetes and the observability stack.
+
+## Core Features
+
+- **Prometheus-backed telemetry**
+  - CPU usage
+  - memory usage
+  - restart count
+  - available replicas
+  - desired replicas
+  - service latency
+
+- **Hybrid anomaly detection**
+  - rule-based thresholds
+  - ML-assisted anomaly detection using Isolation Forest
+  - stability logic to reduce noisy false positives
+
+- **Two experiment modes**
+  - `baseline`: detect and measure only
+  - `automated`: detect, remediate, then measure outcome
+
+- **Automated remediation**
+  - rollout restart
+  - safe scale-up
+  - policy-driven execution path
+
+- **Recovery evaluation**
+  - detection latency
+  - MTTR
+  - availability drop
+  - action success
+  - resilience score
+
+- **Incident learning**
+  - failure signatures
+  - clustering of repeated incidents
+  - reusable remediation insight
+
+- **Dashboard and evidence layer**
+  - lightweight Python dashboard
+  - Grafana links for failure peaks and recovery trends
+
+## System Architecture
 
 ```mermaid
 flowchart LR
     A["Prometheus Metrics"] --> B["Resilience Brain"]
-    G["HTTP Probe / Service Health"] --> B
+    H["HTTP Probes / Service Health"] --> B
     B --> C["Failure Classification"]
-    C --> D["Automated Remediation"]
-    D --> E["Kubernetes Deployments"]
-    B --> F["Recovery Tracking + Scoring"]
-    F --> H["Dashboard + Grafana Evidence"]
+    C --> D["Remediation Decision"]
+    D --> E["Kubernetes Action Layer"]
+    B --> F["Recovery Tracking"]
+    F --> G["Scoring + Incident Clustering"]
+    G --> I["Dashboard + Grafana Evidence"]
 ```
-
-## Validation Snapshot
-
-This repository intentionally keeps the files that help explain and validate the project:
-
-- Core Python modules for anomaly detection and recovery tracking
-- Kubernetes manifests for demo microservices
-- Demo scripts for fault injection and port forwarding
-- Documentation for demo flow and validation
-
-Sample comparative results are documented in [docs/VALIDATION.md](./docs/VALIDATION.md).
 
 ## Tech Stack
 
@@ -55,79 +99,188 @@ Sample comparative results are documented in [docs/VALIDATION.md](./docs/VALIDAT
 - Grafana
 - Pandas
 - Scikit-learn
-- PostgreSQL (optional)
+- PostgreSQL (optional, local fallback supported)
 
-## Repository Layout
+## Repository Structure
 
 ```text
 .
-├── brain.py
-├── dashboard_server.py
-├── prometheus_collector.py
-├── services_config.py
-├── k8s/
-├── scripts/
-└── docs/
+├── brain.py                  # Main resilience loop
+├── prometheus_collector.py   # Prometheus queries and latency probes
+├── fix_executor.py           # Automated remediation actions
+├── recovery_tracker.py       # MTTR and recovery measurement
+├── cluster_failures.py       # Incident clustering
+├── resilience_score.py       # Composite resilience scoring
+├── dashboard_server.py       # Lightweight dashboard server
+├── services_config.py        # Multi-service configuration
+├── k8s/                      # Demo Kubernetes manifests
+├── scripts/                  # Demo and fault injection scripts
+└── docs/                     # Demo notes, validation, summary
 ```
+
+## What Makes This Different
+
+This is **not just a monitoring dashboard**.
+
+The project combines:
+
+- observability
+- anomaly reasoning
+- remediation execution
+- recovery validation
+- incident learning
+
+into a **single resilience workflow**.
+
+That makes it useful as:
+
+- a major project
+- a research prototype
+- a resilience experimentation framework
+
+## Validation Snapshot
+
+This public repository intentionally includes the parts that best validate the work:
+
+- core resilience engine code
+- Kubernetes manifests for demo services
+- fault injection and demo scripts
+- experiment and validation documentation
+
+See:
+
+- [Validation Notes](./docs/VALIDATION.md)
+- [Project Summary](./docs/PROJECT_SUMMARY.md)
+- [Demo Guide](./docs/DEMO_GUIDE.md)
 
 ## Quick Start
 
-1. Install dependencies:
+### 1. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-2. Switch to the correct cluster:
+### 2. Switch to the correct Kubernetes context
 
 ```bash
 kubectl config use-context kind-resilience-platform
 ```
 
-3. Start the support ports:
+### 3. Start the required local forwards
 
 ```bash
 ./scripts/start_demo_ports.sh
 ```
 
-4. Verify local readiness:
+### 4. Verify readiness
 
 ```bash
 ./scripts/check_demo_ready.sh
 ```
 
-5. Start the resilience brain:
+### 5. Run the resilience brain
+
+Automated mode:
 
 ```bash
 python3 brain.py --service orderservice --mode automated --demo-sensitive
 ```
 
-6. Inject a demo fault:
+Baseline mode:
+
+```bash
+python3 brain.py --service orderservice --mode baseline --demo-sensitive
+```
+
+### 6. Inject a controlled fault
 
 ```bash
 ./scripts/demo_fault.sh orderservice replica-drop 20
 ```
 
-7. Launch the dashboard:
+### 7. Launch the dashboard
 
 ```bash
 python3 dashboard_server.py
 ```
 
-## Baseline vs Automated
+## Demo Workflow
 
-- `baseline`: detect and measure recovery without executing a fix
-- `automated`: detect, remediate, then compare the outcome
+The simplest demonstration flow is:
 
-This is useful for demonstrating when automation improves resilience and when Kubernetes native self-healing is already enough.
+1. Run `baseline` mode on one service
+2. Inject a fault
+3. Observe anomaly detection and natural recovery
+4. Run `automated` mode on the same service
+5. Inject the same fault again
+6. Compare MTTR, action success, and resilience score
+
+Recommended demo service:
+
+- `orderservice`
+
+Recommended fault:
+
+- `replica-drop`
+- or `outage`
+
+## Example Evaluation Dimensions
+
+The framework is designed to compare:
+
+- detection latency
+- MTTR
+- availability drop
+- action success
+- resilience score
+
+This makes the project stronger than a pure feature demo because it supports **baseline vs automated evaluation**.
+
+## Honest Findings
+
+One of the key observations from this work is that:
+
+> automation does not always outperform Kubernetes native self-healing for short-lived, lightweight faults.
+
+That is an important result, not a weakness. It shows the framework is measuring resilience honestly rather than forcing a success claim.
+
+The strongest value of the project is that it can:
+
+- detect
+- act
+- measure
+- compare
+- learn
+
+across repeated experiments.
 
 ## Project Status
 
-This is a **major-project / research prototype**, not a production platform.  
-The goal is to demonstrate architecture, experimentation, and resilience evidence honestly.
+This repository represents a **major-project / research prototype**, not a production SaaS platform.
 
-## Useful Docs
+It is ready to demonstrate:
 
-- [Demo Guide](./docs/DEMO_GUIDE.md)
-- [Validation Notes](./docs/VALIDATION.md)
-- [Public Project Summary](./docs/PROJECT_SUMMARY.md)
+- architecture
+- experimentation
+- resilience workflow
+- engineering depth
+
+It is not yet positioned as a fully hardened production system.
+
+## Public Repository Scope
+
+To keep this repository clean and presentation-focused, it does **not** include:
+
+- local logs
+- local report artifacts
+- temporary datasets and model outputs
+- machine-specific debug clutter
+
+Only the files necessary to understand, run, and validate the framework are included.
+
+## Author
+
+**Ansh Verma**  
+GitHub: [github.com/ansh-verma1404](https://github.com/ansh-verma1404)
+
