@@ -1,0 +1,5 @@
+joblib
+pandas
+psycopg2-binary
+requests
+scikit-learn
